@@ -369,7 +369,13 @@ $("autoConnect").addEventListener("change", onAutoChange);
 $("ifaceSelect").addEventListener("change", onIfaceChange);
 $("themeBtn").addEventListener("click", onThemeClick);
 $("githubBtn").addEventListener("click", () => {
+  const btn = $("githubBtn");
+  if (btn.disabled) return;
+  btn.disabled = true;
   call("open_github").catch(() => {});
+  setTimeout(() => {
+    btn.disabled = false;
+  }, 1500);
 });
 $("retryBtn").addEventListener("click", refresh);
 

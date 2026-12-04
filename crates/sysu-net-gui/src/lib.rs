@@ -4,8 +4,9 @@
 use std::io::{Read, Write};
 use std::os::unix::net::{UnixListener, UnixStream};
 use std::path::PathBuf;
-use std::sync::Mutex;
-use std::time::Duration;
+use std::process::{Command, Stdio};
+use std::sync::{Mutex, OnceLock};
+use std::time::{Duration, Instant};
 
 use sysu_net_client::Client;
 use sysu_net_common::{ConfigView, Diagnostics, InterfaceInfo, Status};
@@ -107,10 +108,36 @@ async fn diagnose() -> Result<Diagnostics, String> {
 
 #[tauri::command]
 fn open_github() -> Result<(), String> {
-    std::process::Command::new("xdg-open")
-        .arg(REPO_URL)
-        .spawn()
-        .map_err(|e| format!("无法打开浏览器：{e}"))?;
+    static LAST_OPEN: OnceLock<Mutex<Option<Instant>>> = OnceLock::new();
+    let lock = LAST_OPEN.get_or_init(|| Mutex::new(None));
+    if let Ok(mut guard) = lock.lock() {
+        if let Some(prev) = *guard {
+            if prev.elapsed() < Duration::from_secs(2) {
+                return Ok(());
+            }
+        }
+        *guard = Some(Instant::now());
+    }
+
+    std::thread::spawn(|| {
+        let opened = Command::new("gio")
+            .args(["open", REPO_URL])
+            .stdin(Stdio::null())
+            .stdout(Stdio::null())
+            .stderr(Stdio::null())
+            .status()
+            .map(|s| s.success())
+            .unwrap_or(false);
+
+        if !opened {
+            let _ = Command::new("xdg-open")
+                .arg(REPO_URL)
+                .stdin(Stdio::null())
+                .stdout(Stdio::null())
+                .stderr(Stdio::null())
+                .status();
+        }
+    });
     Ok(())
 }
 
