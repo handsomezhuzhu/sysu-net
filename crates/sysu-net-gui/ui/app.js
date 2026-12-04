@@ -9,10 +9,18 @@ const state = {
   ifaces: [],
   busy: false,
   initialized: false,
+  theme: "system",
   ifaceSig: "",
   panel: null, // null | "diag" | "logs"
   panelText: "",
   lastDhcpTry: 0,
+};
+
+const THEME_ORDER = ["system", "light", "dark"];
+const THEME_LABEL = {
+  system: "自动",
+  light: "浅色",
+  dark: "深色",
 };
 
 const STATE_LABEL = {
@@ -48,6 +56,15 @@ function hideNotice() {
   if (!$("retryBtn").classList.contains("hidden")) {
     $("notice").classList.add("hidden");
   }
+}
+
+function applyTheme(theme) {
+  const valid = THEME_ORDER.includes(theme) ? theme : "system";
+  state.theme = valid;
+  document.documentElement.dataset.theme = valid;
+  const btn = $("themeBtn");
+  btn.textContent = THEME_LABEL[valid];
+  btn.title = `当前主题：${THEME_LABEL[valid]}（点击切换）`;
 }
 
 function formatUptime(sec) {
@@ -138,6 +155,7 @@ function render() {
   if (!state.initialized) {
     $("username").value = c.username || "";
     $("autoConnect").checked = c.auto_connect !== false;
+    applyTheme(c.theme || "system");
     state.initialized = true;
   }
 
@@ -323,10 +341,22 @@ async function copyText(text, okMsg) {
   }
 }
 
+async function onThemeClick() {
+  const next = THEME_ORDER[(THEME_ORDER.indexOf(state.theme) + 1) % THEME_ORDER.length];
+  applyTheme(next);
+  showNotice(`主题：${THEME_LABEL[next]}`);
+  try {
+    await call("set_preferences", { patch: { theme: next } });
+  } catch (err) {
+    showNotice(String(err.message || err), true);
+  }
+}
+
 $("toggleBtn").addEventListener("click", onToggle);
 $("form").addEventListener("submit", onSave);
 $("autoConnect").addEventListener("change", onAutoChange);
 $("ifaceSelect").addEventListener("change", onIfaceChange);
+$("themeBtn").addEventListener("click", onThemeClick);
 $("retryBtn").addEventListener("click", refresh);
 
 $("togglePass").addEventListener("click", () => {
@@ -353,5 +383,6 @@ document.addEventListener("keydown", (e) => {
   if (e.key === "Escape" && state.panel) closePanel();
 });
 
+applyTheme("system");
 refresh();
 setInterval(refresh, 1500);
