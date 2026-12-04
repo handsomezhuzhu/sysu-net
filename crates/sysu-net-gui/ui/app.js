@@ -18,9 +18,16 @@ const state = {
 
 const THEME_ORDER = ["system", "light", "dark"];
 const THEME_LABEL = {
-  system: "自动",
+  system: "跟随系统",
   light: "浅色",
   dark: "深色",
+};
+const THEME_ICON = {
+  system:
+    '<circle cx="12" cy="12" r="9"></circle><path d="M12 3v18"></path><path d="M12 7a5 5 0 0 1 0 10" fill="currentColor" stroke="none"></path>',
+  light:
+    '<circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"></path>',
+  dark: '<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79Z"></path>',
 };
 
 const STATE_LABEL = {
@@ -63,8 +70,8 @@ function applyTheme(theme) {
   state.theme = valid;
   document.documentElement.dataset.theme = valid;
   const btn = $("themeBtn");
-  btn.textContent = THEME_LABEL[valid];
-  btn.title = `当前主题：${THEME_LABEL[valid]}（点击切换）`;
+  $("themeIcon").innerHTML = THEME_ICON[valid];
+  btn.title = `主题：${THEME_LABEL[valid]}（点击切换）`;
 }
 
 function formatUptime(sec) {
@@ -342,13 +349,17 @@ async function copyText(text, okMsg) {
 }
 
 async function onThemeClick() {
+  const btn = $("themeBtn");
   const next = THEME_ORDER[(THEME_ORDER.indexOf(state.theme) + 1) % THEME_ORDER.length];
-  applyTheme(next);
-  showNotice(`主题：${THEME_LABEL[next]}`);
+  btn.classList.add("switching");
+  setTimeout(() => {
+    applyTheme(next);
+    btn.classList.remove("switching");
+  }, 110);
   try {
     await call("set_preferences", { patch: { theme: next } });
-  } catch (err) {
-    showNotice(String(err.message || err), true);
+  } catch {
+    // Keep silent on theme persistence errors to avoid noisy popups.
   }
 }
 
@@ -357,6 +368,9 @@ $("form").addEventListener("submit", onSave);
 $("autoConnect").addEventListener("change", onAutoChange);
 $("ifaceSelect").addEventListener("change", onIfaceChange);
 $("themeBtn").addEventListener("click", onThemeClick);
+$("githubBtn").addEventListener("click", () => {
+  call("open_github").catch(() => {});
+});
 $("retryBtn").addEventListener("click", refresh);
 
 $("togglePass").addEventListener("click", () => {

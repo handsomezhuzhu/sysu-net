@@ -9,9 +9,17 @@ use std::time::Duration;
 
 use sysu_net_client::Client;
 use sysu_net_common::{ConfigView, Diagnostics, InterfaceInfo, Status};
+use tauri::image::Image;
 use tauri::menu::{Menu, MenuItem, PredefinedMenuItem};
 use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
 use tauri::{AppHandle, Manager, WindowEvent};
+
+const REPO_URL: &str = "https://github.com/handsomezhuzhu/sysu-net";
+const APP_ICON_PNG: &[u8] = include_bytes!("../icons/icon-128.png");
+
+fn load_app_icon() -> tauri::Result<Image<'static>> {
+    Image::from_bytes(APP_ICON_PNG).map(|img| img.to_owned())
+}
 
 #[derive(Default)]
 struct Backend {
@@ -95,6 +103,15 @@ async fn diagnose() -> Result<Diagnostics, String> {
     })
     .await
     .map_err(|e| e.to_string())?
+}
+
+#[tauri::command]
+fn open_github() -> Result<(), String> {
+    std::process::Command::new("xdg-open")
+        .arg(REPO_URL)
+        .spawn()
+        .map_err(|e| format!("无法打开浏览器：{e}"))?;
+    Ok(())
 }
 
 /// Ask NetworkManager (using the logged-in desktop user's permission) to run DHCP
@@ -272,9 +289,8 @@ fn setup_tray(app: &mut tauri::App) -> tauri::Result<()> {
             }
         });
 
-    if let Some(icon) = app.default_window_icon().cloned() {
-        builder = builder.icon(icon);
-    }
+    let icon = load_app_icon()?;
+    builder = builder.icon(icon);
 
     let tray = builder.build(app)?;
 
@@ -327,8 +343,11 @@ pub fn run() {
         .setup(move |app| {
             setup_tray(app)?;
             spawn_instance_listener(app.handle().clone());
-            if start_in_tray {
-                if let Some(window) = app.get_webview_window("main") {
+            if let Some(window) = app.get_webview_window("main") {
+                if let Ok(icon) = load_app_icon() {
+                    let _ = window.set_icon(icon);
+                }
+                if start_in_tray {
                     let _ = window.hide();
                 }
             }
@@ -352,7 +371,20 @@ pub fn run() {
             get_logs,
             diagnose,
             request_dhcp,
+            open_github,
         ])
         .run(tauri::generate_context!())
         .expect("error while running SYSU Net");
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn app_icon_decodes_cleanly() {
+        let icon = load_app_icon().expect("embedded icon-128.png should decode");
+        assert_eq!(icon.width(), 128);
+        assert_eq!(icon.height(), 128);
+    }
 }

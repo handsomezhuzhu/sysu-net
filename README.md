@@ -1,6 +1,12 @@
-# SYSU Net
+<p align="center">
+  <img src="assets/icon.png" alt="SYSU Net Icon" width="72" />
+</p>
 
-中山大学有线校园网（802.1X / 锐捷）Linux 客户端。后台守护进程负责认证、心跳维护和断线重连，轻量桌面窗口与右上角托盘图标只负责展示和操作，关闭窗口不断网。
+<h1 align="center">SYSU Net</h1>
+
+<p align="center">
+  中山大学有线校园网（802.1X / 锐捷）Linux 客户端。后台守护进程负责认证、心跳维护和断线重连，轻量桌面窗口与右上角托盘图标只负责展示和操作，关闭窗口不断网。
+</p>
 
 <p align="center">
   <img src="assets/screenshot-light.png" alt="SYSU Net 浅色界面" width="320" />

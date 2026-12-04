@@ -65,6 +65,19 @@ body {
   font-family: system-ui, -apple-system, "Noto Sans CJK SC", "Noto Sans SC", sans-serif;
   font-size: 13px;
   line-height: 1.45;
+  transition: background-color 0.22s ease, color 0.22s ease;
+}
+
+.status-bar,
+.row input,
+.row select,
+.btn,
+.btn-inline,
+.notice,
+.foot,
+.panel,
+.panel-body {
+  transition: background-color 0.22s ease, color 0.22s ease, border-color 0.22s ease;
 }
 
 button,
@@ -298,10 +311,47 @@ select {
   font-size: 12px;
 }
 
+.foot-left {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
 .foot-right {
   display: flex;
   align-items: center;
   gap: 6px;
+}
+
+.icon-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: 0;
+  border-radius: 3px;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+  transition: color 0.18s ease, background-color 0.18s ease;
+}
+
+.icon-link:hover {
+  color: var(--fg);
+  background: var(--btn-bg);
+}
+
+.icon-link svg {
+  width: 14px;
+  height: 14px;
+  transition: transform 0.24s ease, opacity 0.18s ease;
+}
+
+.icon-link.switching svg {
+  transform: rotate(150deg) scale(0.82);
+  opacity: 0.45;
 }
 
 .link {
