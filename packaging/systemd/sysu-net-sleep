@@ -1,0 +1,11 @@
+#!/bin/sh
+# Stop authentication before suspend and restart it after resume.
+# The daemon re-detects the interface and restarts the core on resume.
+case "$1" in
+    pre)
+        systemctl stop sysu-netd.service >/dev/null 2>&1 || true
+        ;;
+    post)
+        systemctl start sysu-netd.service >/dev/null 2>&1 || true
+        ;;
+esac

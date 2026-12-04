@@ -1,0 +1,46 @@
+# Maintainer: handsomezhuzhu <2658601135@qq.com>
+pkgname=sysu-net
+pkgver=0.1.0
+pkgrel=1
+pkgdesc="中山大学有线校园网（802.1X / 锐捷）Linux 客户端"
+arch=('x86_64')
+url="https://github.com/handsomezhuzhu/sysu-net"
+license=('GPL-3.0-or-later')
+depends=('webkit2gtk-4.1' 'gtk3' 'dbus' 'systemd')
+optdepends=(
+    'libayatana-appindicator: GNOME / 系统托盘图标支持'
+    'networkmanager: 认证通过后自动触发 DHCP 获取 IP'
+)
+makedepends=('cargo' 'gcc' 'make' 'pkgconf' 'libsoup3' 'librsvg' 'libayatana-appindicator')
+install=sysu-net.install
+options=('!debug')
+
+build() {
+    local srcdir_root="${SYSU_NET_SRC:-$(cd "$startdir/../.." && pwd)}"
+    cd "$srcdir_root"
+    export CARGO_TARGET_DIR="${CARGO_TARGET_DIR:-$srcdir/target}"
+    cargo build --release --locked -p sysu-netd -p sysu-net-cli -p sysu-net-gui
+}
+
+package() {
+    local srcdir_root="${SYSU_NET_SRC:-$(cd "$startdir/../.." && pwd)}"
+    local target_dir="${CARGO_TARGET_DIR:-$srcdir/target}"
+    cd "$srcdir_root"
+
+    install -Dm755 "$target_dir/release/sysu-netd" "$pkgdir/usr/libexec/sysu-net/sysu-netd"
+    install -Dm755 "vendor/sysu-auth/src/sysu-auth" "$pkgdir/usr/libexec/sysu-net/sysu-auth"
+    install -Dm755 "$target_dir/release/sysu-net" "$pkgdir/usr/bin/sysu-net"
+    install -Dm755 "$target_dir/release/sysu-net-gui" "$pkgdir/usr/bin/sysu-net-gui"
+
+    install -Dm644 "packaging/systemd/sysu-netd.service" "$pkgdir/usr/lib/systemd/system/sysu-netd.service"
+    install -Dm644 "packaging/dbus/org.sysu.NetAuth.conf" "$pkgdir/usr/share/dbus-1/system.d/org.sysu.NetAuth.conf"
+    install -Dm755 "packaging/systemd/sysu-net-sleep" "$pkgdir/usr/lib/systemd/system-sleep/sysu-net"
+    install -Dm644 "packaging/desktop/sysu-net.desktop" "$pkgdir/usr/share/applications/sysu-net.desktop"
+    install -Dm644 "packaging/desktop/sysu-net-autostart.desktop" "$pkgdir/etc/xdg/autostart/sysu-net.desktop"
+    install -Dm644 "LICENSE" "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
+
+    for size in 32 128 256 512; do
+        install -Dm644 "crates/sysu-net-gui/icons/icon-${size}.png" \
+            "$pkgdir/usr/share/icons/hicolor/${size}x${size}/apps/sysu-net.png"
+    done
+}

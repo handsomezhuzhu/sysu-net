@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="color-scheme" content="light dark" />
+  <title>SYSU Net</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <main class="app">
+    <section class="status-bar">
+      <div class="status-row">
+        <span class="label">状态</span>
+        <strong id="stateText">未连接</strong>
+        <span class="meta" id="uptime"></span>
+      </div>
+      <div class="status-row small">
+        <span class="label">网络</span>
+        <span id="netInfo">—</span>
+      </div>
+      <div class="error-line hidden" id="errorLine"></div>
+    </section>
+
+    <form id="form" class="form">
+      <div class="row">
+        <label for="username">NetID</label>
+        <input id="username" autocomplete="username" spellcheck="false" placeholder="校园网 NetID" />
+      </div>
+
+      <div class="row">
+        <label for="password">密码</label>
+        <div class="pass-box">
+          <input id="password" type="password" autocomplete="current-password" placeholder="请输入密码" />
+          <button type="button" id="togglePass" class="btn-inline">显示</button>
+        </div>
+      </div>
+
+      <div class="row">
+        <label for="ifaceSelect">网卡</label>
+        <select id="ifaceSelect">
+          <option value="">自动选择</option>
+        </select>
+      </div>
+
+      <label class="check-row">
+        <input type="checkbox" id="autoConnect" />
+        <span>开机自动认证</span>
+      </label>
+
+      <div class="actions">
+        <button type="button" id="toggleBtn" class="btn primary">连接</button>
+        <button type="submit" id="saveBtn" class="btn">保存</button>
+      </div>
+    </form>
+
+    <div class="notice hidden" id="notice">
+      <span id="noticeText"></span>
+      <button type="button" id="retryBtn" class="link hidden">重试</button>
+    </div>
+
+    <footer class="foot">
+      <span id="footLeft">v0.1.0</span>
+      <div class="foot-right">
+        <button type="button" id="openDiag" class="link">诊断</button>
+        <span>|</span>
+        <button type="button" id="openLogs" class="link">日志</button>
+      </div>
+    </footer>
+  </main>
+
+  <div class="panel hidden" id="panel" role="dialog" aria-modal="true">
+    <div class="panel-head">
+      <strong id="panelTitle">日志</strong>
+      <button type="button" id="closePanel" class="btn-inline">关闭</button>
+    </div>
+    <pre id="panelBody" class="panel-body"></pre>
+    <div class="panel-foot">
+      <button type="button" id="panelRefresh" class="btn">刷新</button>
+      <button type="button" id="panelCopy" class="btn">复制</button>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>

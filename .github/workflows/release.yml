@@ -1,0 +1,199 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag (e.g. v0.1.0)"
+        required: false
+        type: string
+
+permissions:
+  contents: write
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  build-deb:
+    name: Build .deb & .tar.gz (Ubuntu 24.04)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Determine version
+        id: ver
+        run: |
+          TAG="${{ github.event.inputs.tag || github.ref_name }}"
+          VER="${TAG#v}"
+          if ! echo "$VER" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+'; then
+            VER="$(awk -F'"' '/^version *=/{print $2; exit}' Cargo.toml)"
+          fi
+          echo "version=$VER" >> "$GITHUB_OUTPUT"
+
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            build-essential \
+            pkg-config \
+            dpkg-dev \
+            libwebkit2gtk-4.1-dev \
+            libgtk-3-dev \
+            libsoup-3.0-dev \
+            librsvg2-dev \
+            libdbus-1-dev \
+            libayatana-appindicator3-dev
+
+      - uses: dtolnay/rust-toolchain@master
+      - uses: Swatinem/rust-cache@v2
+
+      - name: Build release binaries
+        run: cargo build --release --locked -p sysu-netd -p sysu-net-cli -p sysu-net-gui
+
+      - name: Package .deb and .tar.gz
+        env:
+          CARGO_TARGET_DIR: ${{ github.workspace }}/target
+          OUT_DIR: ${{ github.workspace }}/dist
+        run: |
+          sh scripts/package-deb.sh "${{ steps.ver.outputs.version }}"
+          sh scripts/package-tarball.sh "${{ steps.ver.outputs.version }}"
+          ls -lh dist/
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pkg-deb-tarball
+          path: dist/*
+
+  build-rpm:
+    name: Build .rpm (Fedora)
+    runs-on: ubuntu-24.04
+    container:
+      image: fedora:latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Determine version
+        id: ver
+        run: |
+          TAG="${{ github.event.inputs.tag || github.ref_name }}"
+          VER="${TAG#v}"
+          if ! echo "$VER" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+'; then
+            VER="$(awk -F'"' '/^version *=/{print $2; exit}' Cargo.toml)"
+          fi
+          echo "version=$VER" >> "$GITHUB_OUTPUT"
+
+      - name: Install build dependencies
+        run: |
+          dnf install -y --setopt=install_weak_deps=False \
+            gcc make pkgconf-pkg-config rpm-build findutils curl ca-certificates \
+            webkit2gtk4.1-devel gtk3-devel libsoup3-devel librsvg2-devel \
+            dbus-devel libappindicator-gtk3-devel
+
+      - name: Install Rust toolchain
+        run: |
+          curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs \
+            | sh -s -- -y --default-toolchain none --profile minimal
+          echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
+          CHANNEL="$(awk -F'"' '/^channel *=/{print $2; exit}' rust-toolchain.toml)"
+          "$HOME/.cargo/bin/rustup" toolchain install "$CHANNEL" --profile minimal
+
+      - name: Build release binaries
+        run: cargo build --release --locked -p sysu-netd -p sysu-net-cli -p sysu-net-gui
+
+      - name: Package .rpm
+        env:
+          CARGO_TARGET_DIR: ${{ github.workspace }}/target
+          OUT_DIR: ${{ github.workspace }}/dist
+        run: |
+          sh scripts/package-rpm.sh "${{ steps.ver.outputs.version }}"
+          ls -lh dist/
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pkg-rpm
+          path: dist/*.rpm
+
+  build-arch:
+    name: Build .pkg.tar.zst (Arch Linux)
+    runs-on: ubuntu-24.04
+    container:
+      image: archlinux:latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Determine version
+        id: ver
+        run: |
+          TAG="${{ github.event.inputs.tag || github.ref_name }}"
+          VER="${TAG#v}"
+          if ! echo "$VER" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+'; then
+            VER="$(awk -F'"' '/^version *=/{print $2; exit}' Cargo.toml)"
+          fi
+          echo "version=$VER" >> "$GITHUB_OUTPUT"
+
+      - name: Install build dependencies
+        run: |
+          pacman -Syu --noconfirm --needed \
+            base-devel git curl ca-certificates \
+            webkit2gtk-4.1 gtk3 libsoup3 librsvg dbus libayatana-appindicator rustup
+
+      - name: Build Arch package as non-root builder
+        run: |
+          useradd -m builder
+          mkdir -p /tmp/archbuild dist
+          cp -a . /tmp/archbuild/src
+          chown -R builder:builder /tmp/archbuild
+          CHANNEL="$(awk -F'"' '/^channel *=/{print $2; exit}' rust-toolchain.toml)"
+          su - builder -c "
+            set -eu
+            rustup toolchain install '$CHANNEL' --profile minimal
+            cd /tmp/archbuild/src/packaging/arch
+            sed -i 's/^pkgver=.*/pkgver=${{ steps.ver.outputs.version }}/' PKGBUILD
+            SYSU_NET_SRC=/tmp/archbuild/src makepkg -f --noconfirm
+          "
+          cp /tmp/archbuild/src/packaging/arch/sysu-net-*.pkg.tar.zst dist/
+          ls -lh dist/
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pkg-arch
+          path: dist/*.pkg.tar.zst
+
+  publish:
+    name: Publish GitHub Release
+    needs: [build-deb, build-rpm, build-arch]
+    runs-on: ubuntu-24.04
+    if: startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch'
+    steps:
+      - name: Download all package artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: release-assets
+          merge-multiple: true
+
+      - name: Generate SHA256SUMS
+        working-directory: release-assets
+        run: |
+          sha256sum * > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ github.event.inputs.tag || github.ref_name }}
+          name: SYSU Net ${{ github.event.inputs.tag || github.ref_name }}
+          generate_release_notes: true
+          body: |
+            ## 安装包说明
+
+            - **Debian / Ubuntu / Linux Mint**：下载 `.deb`，执行 `sudo apt install ./sysu-net_*.deb`
+            - **Fedora / RHEL / openSUSE**：下载 `.rpm`，执行 `sudo dnf install ./sysu-net-*.rpm`
+            - **Arch Linux / Manjaro**：下载 `.pkg.tar.zst`，执行 `sudo pacman -U ./sysu-net-*.pkg.tar.zst`
+            - **其他发行版**：下载 `.tar.gz`，解压后执行 `sudo ./install.sh`
+
+            安装后会自动启用 `sysu-netd` 后台守护进程，并注册 GNOME 右上角托盘图标（开机自启）。
+          files: release-assets/*

@@ -1,0 +1,30 @@
+post_install() {
+    getent group sysu-net >/dev/null || groupadd --system sysu-net
+    if ! id -u sysu-net >/dev/null 2>&1; then
+        useradd --system --gid sysu-net --home-dir /var/lib/sysu-net \
+            --shell /usr/bin/nologin sysu-net
+    fi
+    install -d -m 0700 -o sysu-net -g sysu-net /var/lib/sysu-net
+    systemctl daemon-reload >/dev/null 2>&1 || true
+    systemctl enable --now sysu-netd.service >/dev/null 2>&1 || true
+    systemctl try-reload-or-restart dbus-broker.service >/dev/null 2>&1 || \
+        systemctl try-reload-or-restart dbus.service >/dev/null 2>&1 || true
+}
+
+post_upgrade() {
+    install -d -m 0700 -o sysu-net -g sysu-net /var/lib/sysu-net
+    systemctl daemon-reload >/dev/null 2>&1 || true
+    systemctl try-restart sysu-netd.service >/dev/null 2>&1 || true
+    systemctl try-reload-or-restart dbus-broker.service >/dev/null 2>&1 || \
+        systemctl try-reload-or-restart dbus.service >/dev/null 2>&1 || true
+}
+
+pre_remove() {
+    systemctl disable --now sysu-netd.service >/dev/null 2>&1 || true
+}
+
+post_remove() {
+    systemctl daemon-reload >/dev/null 2>&1 || true
+    systemctl try-reload-or-restart dbus-broker.service >/dev/null 2>&1 || \
+        systemctl try-reload-or-restart dbus.service >/dev/null 2>&1 || true
+}

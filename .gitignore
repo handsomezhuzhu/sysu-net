@@ -1,0 +1,7 @@
+/target
+/dist
+/crates/sysu-net-gui/gen
+/vendor/sysu-auth/src/build
+/vendor/sysu-auth/src/sysu-auth
+*.json.tmp
+.DS_Store

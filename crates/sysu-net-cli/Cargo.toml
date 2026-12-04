@@ -1,0 +1,18 @@
+[package]
+name = "sysu-net-cli"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[[bin]]
+name = "sysu-net"
+path = "src/main.rs"
+
+[dependencies]
+anyhow.workspace = true
+clap.workspace = true
+serde_json.workspace = true
+rpassword = "7"
+sysu-net-client = { path = "../sysu-net-client" }
+sysu-net-common = { path = "../sysu-net-common" }

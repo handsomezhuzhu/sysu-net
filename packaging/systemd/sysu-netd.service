@@ -1,0 +1,38 @@
+[Unit]
+Description=SYSU wired 802.1X authentication daemon
+Documentation=https://github.com/handsomezhuzhu/sysu-net
+After=network-pre.target NetworkManager.service
+Before=NetworkManager-wait-online.service
+Wants=NetworkManager.service
+StartLimitIntervalSec=0
+
+[Service]
+Type=simple
+User=sysu-net
+Group=sysu-net
+ExecStart=/usr/libexec/sysu-net/sysu-netd --bus system --config-dir /var/lib/sysu-net
+Restart=always
+RestartSec=3
+
+# The daemon only needs raw EAPOL sockets. Everything else is unprivileged.
+AmbientCapabilities=CAP_NET_RAW
+CapabilityBoundingSet=CAP_NET_RAW
+NoNewPrivileges=yes
+
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+ProtectKernelTunables=yes
+ProtectControlGroups=yes
+ProtectKernelModules=yes
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6 AF_PACKET AF_NETLINK
+RestrictNamespaces=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+UMask=0077
+
+StateDirectory=sysu-net
+RuntimeDirectory=sysu-net
+
+[Install]
+WantedBy=multi-user.target

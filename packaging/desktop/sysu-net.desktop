@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=SYSU Net
+Name[zh_CN]=SYSU 有线认证
+Comment=SYSU wired campus network authentication
+Comment[zh_CN]=中山大学有线校园网认证
+Exec=sysu-net-gui
+Icon=sysu-net
+Terminal=false
+Categories=Network;Settings;
+StartupNotify=true
+StartupWMClass=sysu-net-gui

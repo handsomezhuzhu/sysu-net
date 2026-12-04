@@ -1,0 +1,21 @@
+[package]
+name = "sysu-netd"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+build = "build.rs"
+
+[[bin]]
+name = "sysu-netd"
+path = "src/main.rs"
+
+[dependencies]
+anyhow.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+zbus.workspace = true
+clap.workspace = true
+sysu-net-common = { path = "../sysu-net-common" }
+if-addrs = "0.15"
+libc = "0.2"

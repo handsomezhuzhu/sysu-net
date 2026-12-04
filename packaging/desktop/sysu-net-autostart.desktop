@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=SYSU Net Tray
+Name[zh_CN]=SYSU 有线认证托盘
+Comment=SYSU wired campus network status icon
+Comment[zh_CN]=中山大学有线校园网托盘图标
+Exec=sysu-net-gui --tray
+Icon=sysu-net
+Terminal=false
+Categories=Network;
+NoDisplay=true
+X-GNOME-Autostart-enabled=true
