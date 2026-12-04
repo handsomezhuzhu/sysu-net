@@ -94,7 +94,7 @@ select {
 .app {
   display: flex;
   flex-direction: column;
-  height: 100%;
+  min-height: 100%;
   padding: 14px 16px 10px;
   gap: 12px;
 }

@@ -13,9 +13,9 @@
         "label": "main",
         "title": "SYSU Net",
         "width": 360,
-        "height": 330,
+        "height": 400,
         "minWidth": 320,
-        "minHeight": 310,
+        "minHeight": 360,
         "resizable": true,
         "center": true,
         "transparent": false
