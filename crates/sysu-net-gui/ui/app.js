@@ -168,7 +168,7 @@ function render() {
 
   renderIfaces();
 
-  const ver = s.version ? `v${s.version}` : "v0.1.0";
+  const ver = s.version ? `v${s.version}` : "v0.1.1";
   $("footLeft").textContent = s.mock ? `${ver} · 模拟` : ver;
 }
 

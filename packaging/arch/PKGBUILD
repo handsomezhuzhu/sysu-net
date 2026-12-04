@@ -1,6 +1,6 @@
 # Maintainer: handsomezhuzhu <2658601135@qq.com>
 pkgname=sysu-net
-pkgver=0.1.0
+pkgver=0.1.1
 pkgrel=1
 pkgdesc="中山大学有线校园网（802.1X / 锐捷）Linux 客户端"
 arch=('x86_64')

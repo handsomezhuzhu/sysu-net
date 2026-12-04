@@ -3202,7 +3202,7 @@ dependencies = [
 
 [[package]]
 name = "sysu-net-cli"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "anyhow",
  "clap",
@@ -3214,7 +3214,7 @@ dependencies = [
 
 [[package]]
 name = "sysu-net-client"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "anyhow",
  "serde",
@@ -3225,14 +3225,14 @@ dependencies = [
 
 [[package]]
 name = "sysu-net-common"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "serde",
 ]
 
 [[package]]
 name = "sysu-net-gui"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "anyhow",
  "serde",
@@ -3245,7 +3245,7 @@ dependencies = [
 
 [[package]]
 name = "sysu-netd"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "anyhow",
  "clap",

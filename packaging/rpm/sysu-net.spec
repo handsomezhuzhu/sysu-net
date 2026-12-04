@@ -1,7 +1,7 @@
 %global debug_package %{nil}
 
 Name:           sysu-net
-Version:        %{?_version}%{!?_version:0.1.0}
+Version:        %{?_version}%{!?_version:0.1.1}
 Release:        1%{?dist}
 Summary:        SYSU wired campus network (802.1X / Ruijie) client
 
